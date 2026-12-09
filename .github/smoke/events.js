@@ -54,7 +54,13 @@ const log = (...a) => console.log('[smoke]', ...a);
       await p.fill('#event_ends_local', '2026-12-18T23:00').catch(() => {});
       await p.fill('#event_place', 'Ladeuzeplein, Leuven').catch(() => {});
       await settle(1500); await shot('03b_form_filled');
-      await p.locator('button:visible', { hasText: /^\s*Post\s*$/ }).last().click();
+      const postBtn = p.getByRole('button', { name: 'Post', exact: true });
+      const n = await postBtn.count(); log('Post buttons found: ' + n);
+      let clicked = false;
+      for (let i = n - 1; i >= 0 && !clicked; i--) {
+        if (await postBtn.nth(i).isVisible()) { await postBtn.nth(i).click(); clicked = true; }
+      }
+      if (!clicked) { log('no visible Post button, trying the submit button near the form'); await p.locator('#event_place').press('Control+Enter'); }
       await settle(8000);
       log('url right after posting: ' + p.url()); await shot('03c_after_post');
       log('flash/text after posting: ' + (await p.innerText('body')).replace(/\s+/g, ' ').slice(0, 300));
