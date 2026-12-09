@@ -51,9 +51,16 @@ function WhereForm({ people, rings, cliques, places }: { people: Person[]; rings
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
 
+  const chosen = audience.kind === 'clique' ? cliques.find((c) => c.id === audience.cliqueId) : undefined;
+  const spotsOf = chosen?.spots ?? [];
+  const cliqueName = chosen?.name ?? '';
+  // a private spot belongs to its clique: it may only be shared with that clique
+  const privateSpot = cliques.flatMap((c) => (c.spots ?? []).filter((sp) => sp.private).map((sp) => ({ sp, c }))).find(({ sp }) => sp.name.toLowerCase() === place.trim().toLowerCase());
+
   const submit = async (e: Event) => {
     e.preventDefault();
     if (!place.trim()) return setProblem('Say where you will be.');
+    if (privateSpot && !(audience.kind === 'clique' && audience.cliqueId === privateSpot.c.id)) return setProblem(`${privateSpot.sp.name} is a private spot of ${privateSpot.c.name}. Pick ${privateSpot.c.name} under "Who can see it" to share it.`);
     if (audience.kind === 'invite' && audience.personIds.length === 0) return setProblem('Pick at least one person who can see it.');
     if (audience.kind === 'clique' && !audience.cliqueId) return setProblem('Pick which clique.');
     const start = at(day, from);
@@ -98,6 +105,14 @@ function WhereForm({ people, rings, cliques, places }: { people: Person[]; rings
       <div class="label">Who can see it</div>
       <AudiencePicker value={audience} onChange={setAudience} people={people} rings={rings} cliques={cliques} allowPublic={false} />
       <p class="muted small">{audienceNote(audience, cliques)}</p>
+      {spotsOf.length > 0 && (
+        <>
+          <div class="label">{cliqueName}'s spots</div>
+          <div class="chips">
+            {spotsOf.map((sp) => <button type="button" key={sp.id} class={`pill ${place === sp.name ? 'on' : ''}`} aria-pressed={place === sp.name} onClick={() => setPlace(sp.name)}>{sp.name}</button>)}
+          </div>
+        </>
+      )}
 
       {problem && <p class="problem" role="alert">{problem}</p>}
       <button class="btn btn-coral wide" disabled={busy}>{busy ? 'Sharing…' : "I'll be there"}</button>

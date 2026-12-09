@@ -204,3 +204,4 @@ textarea.input { resize: vertical; }
 .row.three > * { min-width: 0; } .row.three .input { min-width: 0; width: 100%; }
 .row.three { align-items: end; }
 .row.three { grid-template-columns: 1fr 1fr; } .row.three > :first-child { grid-column: 1 / -1; }
+.spots { margin: 4px 12px 12px; padding-top: 10px; border-top: 1px solid var(--line); } .spots .row { margin-top: 6px; }

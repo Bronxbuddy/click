@@ -159,7 +159,10 @@ function Form({ people, rings, cliques, places }: { people: Person[]; rings: Rin
 
       <label class="label" for="place">{isTrip ? 'Going to' : <>Where <span class="muted">(optional)</span></>}</label>
       <input id="place" class="input" list="known-places" value={place} onInput={(e) => setPlace(e.currentTarget.value)} placeholder={isTrip ? 'Ghent' : 'My place, the park, Café Belge…'} />
-      <datalist id="known-places">{places.map((p) => <option key={p.id} value={p.name} />)}</datalist>
+      <datalist id="known-places">
+        {(audience.kind === 'clique' ? cliques.find((c) => c.id === audience.cliqueId)?.spots ?? [] : []).filter((sp) => !places.some((p) => p.id === sp.placeId)).map((sp) => <option key={sp.id} value={sp.name} />)}
+        {places.map((p) => <option key={p.id} value={p.name} />)}
+      </datalist>
 
       <label class="label" for="desc">Anything to add? <span class="muted">(optional)</span></label>
       <textarea id="desc" class="input" rows={3} value={description} onInput={(e) => setDescription(e.currentTarget.value)} />

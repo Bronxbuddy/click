@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import type { Clique, CliqueKind } from '../data/types';
+import type { Clique, CliqueKind, Place } from '../data/types';
+import { MAX_SPOTS } from '../data/types';
 import { useApp, useLoad } from '../lib/store';
 import { Avatar, ErrorNote, Spinner } from '../ui/bits';
 import { C } from '../ui/colors';
@@ -83,6 +84,7 @@ export function People() {
                 <div class="faces">
                   {c.personIds.map((id) => <span class="face" key={id}><Avatar person={people.get(id)} size={36} /><span class="small">{id === me.id ? 'You' : people.get(id)?.name ?? '…'}</span></span>)}
                 </div>
+                {features.places && <Spots clique={c} onChange={(u) => cliques.setData(cliques.data!.map((x) => (x.id === u.id ? u : x)))} />}
                 {confirm === c.id ? (
                   <div class="row">
                     <span class="grow small">Remove {c.name}? Plans already made stay.</span>
@@ -158,5 +160,46 @@ function NewClique({ onDone, canType }: { onDone: (c?: Clique) => void; canType:
         <button class="btn btn-coral" disabled={busy || !name.trim()}>Make clique</button>
       </div>
     </form>
+  );
+}
+
+/** Up to three places a clique usually meets: a venue anyone knows, or a private spot only the clique sees. */
+function Spots({ clique, onChange }: { clique: Clique; onChange: (c: Clique) => void }) {
+  const { backend, toast } = useApp();
+  const places = useLoad(() => backend.places(), []);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const spots = clique.spots ?? [];
+  const known: Place[] = places.data?.all ?? [];
+  const match = known.find((p) => p.name.toLowerCase() === name.trim().toLowerCase());
+
+  const save = async (next: { name: string; placeId?: string; private: boolean }[], msg: string) => {
+    setBusy(true);
+    try { onChange(await backend.setSpots(clique.id, next)); toast(msg); setName(''); }
+    catch (e) { toast(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
+  };
+  const keep = spots.map(({ name, placeId, private: priv }) => ({ name, placeId, private: priv }));
+
+  return (
+    <div class="spots">
+      <div class="strong small">Hangout spots</div>
+      {spots.length === 0 && <p class="muted small">Where does {clique.name} usually meet? Add up to {MAX_SPOTS} spots, so it's quick to say you're there.</p>}
+      {spots.map((sp, i) => (
+        <div class="list-row" key={sp.id}>
+          <span>{sp.name}<span class="muted small block">{sp.private ? `Private: only ${clique.name} sees this` : 'A public place'}</span></span>
+          <button class="btn btn-ghost" disabled={busy} aria-label={`Remove ${sp.name}`} onClick={() => save(keep.filter((_, j) => j !== i), `${sp.name} removed.`)}>Remove</button>
+        </div>
+      ))}
+      {spots.length < MAX_SPOTS && (
+        <form class="row" onSubmit={(e) => { e.preventDefault(); const n = name.trim(); if (n) save([...keep, { name: match?.name ?? n, placeId: match?.id, private: !match }], `${match?.name ?? n} added.`); }}>
+          <label class="sr-only" for={`spot-${clique.id}`}>Add a spot</label>
+          <input id={`spot-${clique.id}`} class="input" list={`spot-places-${clique.id}`} value={name} onInput={(e) => setName(e.currentTarget.value)} placeholder="Café Belge, or Sam's attic" maxLength={80} />
+          <datalist id={`spot-places-${clique.id}`}>{known.map((p) => <option key={p.id} value={p.name} />)}</datalist>
+          <button class="btn btn-sand" disabled={busy || !name.trim()}>Add</button>
+        </form>
+      )}
+      {name.trim() && <p class="muted small">{match ? `${match.name} is a public place.` : `A private spot: only ${clique.name} will see "${name.trim()}".`}</p>}
+    </div>
   );
 }

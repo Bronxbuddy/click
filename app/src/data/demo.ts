@@ -2,8 +2,9 @@
 // (localStorage). Nothing leaves the device. "Start over" in You wipes it.
 
 import type {
-  Answer, Audience, Backend, Clique, CliqueKind, Features, Gathering, NewGathering, NewPresence, Person, Place, Post, Presence, Ring,
+  Answer, Audience, Backend, Clique, CliqueKind, Features, Gathering, NewGathering, NewPresence, Person, Place, Post, Presence, Ring, Spot,
 } from './types';
+import { MAX_SPOTS } from './types';
 import { addDays, at, isoDate, startOfDay } from '../lib/time';
 import { colorFor } from '../ui/colors';
 
@@ -50,8 +51,8 @@ function seed(myName: string): State {
     { id: 'followers', name: 'Followers', note: 'They follow you; you did not click', personIds: ['an', 'kobe', 'lotte'] },
   ];
   const cliques: Clique[] = [
-    { id: 'boardgames', name: 'Board game night', kind: 'crew', personIds: ['sam', 'noor', 'jamal', 'luca'] },
-    { id: 'climbing', name: 'Climbing Leuven', kind: 'community', personIds: ['ines', 'tom', 'elif', 'ruben'] },
+    { id: 'boardgames', name: 'Board game night', kind: 'crew', personIds: ['sam', 'noor', 'jamal', 'luca'], spots: [{ id: 'spot-attic', name: "Sam's attic", private: true }, { id: 'spot-belge', name: 'Café Belge', placeId: 'belge', private: false }] },
+    { id: 'climbing', name: 'Climbing Leuven', kind: 'community', personIds: ['ines', 'tom', 'elif', 'ruben'], spots: [{ id: 'spot-boulder', name: 'Klimzaal Boulder Leuven', placeId: 'boulder', private: false }] },
     { id: 'housemates', name: 'Housemates', kind: 'crew', personIds: ['mira', 'luca'] },
     { id: 'repair', name: 'Neighbourhood repair café', kind: 'organisation', personIds: ['an', 'kobe', 'tom'] },
     { id: 'family', name: 'Family', kind: 'family', personIds: ['lotte'] },
@@ -205,6 +206,14 @@ export class DemoBackend implements Backend {
   createClique(name: string, kind: CliqueKind, personIds: string[]) {
     const c: Clique = { id: this.id('clique'), name, kind, personIds };
     this.s.cliques.push(c);
+    return this.done(c);
+  }
+
+  setSpots(cliqueId: string, spots: Omit<Spot, 'id'>[]) {
+    const c = this.s.cliques.find((x) => x.id === cliqueId);
+    if (!c) return Promise.reject(new Error('That clique is gone.'));
+    if (spots.length > MAX_SPOTS) return Promise.reject(new Error(`A clique can have up to ${MAX_SPOTS} spots.`));
+    c.spots = spots.map((sp) => ({ ...sp, id: this.id('spot') }));
     return this.done(c);
   }
 

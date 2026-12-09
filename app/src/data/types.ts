@@ -132,7 +132,22 @@ export interface Clique {
   kind: CliqueKind;
   personIds: string[];
   summary?: string;
+  /** up to three places the clique usually meets */
+  spots?: Spot[];
 }
+
+/**
+ * A clique's hangout spot: a public venue (placeId set), or a private place with
+ * the clique's own name for it ("Sam's attic"), seen only by that clique.
+ */
+export interface Spot {
+  id: string;
+  name: string;
+  placeId?: string;
+  private: boolean;
+}
+
+export const MAX_SPOTS = 3;
 
 export interface Post {
   id: string;
@@ -186,6 +201,8 @@ export interface Backend {
   cliques(): Promise<Clique[]>;
   createClique(name: string, kind: CliqueKind, personIds: string[]): Promise<Clique>;
   leaveOrDeleteClique(id: string): Promise<void>;
+  /** replace a clique's hangout spots (at most MAX_SPOTS) */
+  setSpots(cliqueId: string, spots: Omit<Spot, 'id'>[]): Promise<Clique>;
   upcoming(): Promise<Gathering[]>;
   gathering(id: string): Promise<Gathering>;
   create(input: NewGathering): Promise<Gathering>;

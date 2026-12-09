@@ -7,7 +7,7 @@
 // the Mastodon home timeline for the feed and the GraphQL API for circles.
 
 import type {
-  Answer, Audience, Backend, Clique, CliqueKind, Features, Gathering, NewGathering, NewPresence, Person, Place, Post, Presence, Ring,
+  Answer, Audience, Backend, Clique, CliqueKind, Features, Gathering, NewGathering, NewPresence, Person, Place, Post, Presence, Ring, Spot,
 } from './types';
 import { colorFor } from '../ui/colors';
 
@@ -200,6 +200,11 @@ export class BonfireBackend implements Backend {
     const d = await this.gql<{ createCircle: { id: string; name: string } }>('mutation($c: CircleInput!) { createCircle(circle: $c) { id name } }', { c: { name } });
     if (personIds.length) await this.gql('mutation($id: ID!, $s: [ID!]!) { addToCircle(circleId: $id, subjectIds: $s) }', { id: d.createCircle.id, s: personIds });
     return { id: d.createCircle.id, name, kind, personIds };
+  }
+
+  async setSpots(cliqueId: string, spots: Omit<Spot, 'id'>[]): Promise<Clique> {
+    if (!(await this.clickApi())?.places) throw new Error("This server can't keep hangout spots yet.");
+    return this.req<Clique>(`/api/click/v1/cliques/${encodeURIComponent(cliqueId)}/spots`, { method: 'PUT', body: JSON.stringify({ spots: spots.map((sp) => ({ name: sp.name, place_id: sp.placeId, private: sp.private })) }) });
   }
 
   async leaveOrDeleteClique(id: string): Promise<void> {
