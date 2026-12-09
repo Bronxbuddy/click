@@ -7,7 +7,7 @@ const BASE = process.env.BASE || 'http://localhost:4000';
 fs.mkdirSync('shots', { recursive: true });
 const log = (...a) => console.log('[smoke]', ...a);
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch({ channel: 'chromium' }) // full Chromium: the headless shell crashes on Bonfire's pages;
   const p = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
   const shot = async (n) => { await p.screenshot({ path: `shots/${n}.png`, fullPage: true }); };
   const settle = async (ms = 6000) => { await p.waitForTimeout(ms); };
