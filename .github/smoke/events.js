@@ -47,16 +47,23 @@ const log = (...a) => console.log('[smoke]', ...a);
       await create.click(); await settle(); await shot('03_create_form');
       const fields = await p.$$eval('input, textarea, select', els => els.filter(e => e.type !== 'hidden').map(e => `${e.tagName.toLowerCase()}#${e.id}[name=${e.name}][type=${e.type}] placeholder=${e.placeholder || ''}`));
       log('create form fields:\n  ' + fields.join('\n  '));
-      const title = p.locator('input[name*="title" i], input[name*="name" i], input[placeholder*="title" i]').first();
-      if (await title.count()) await title.fill('Board games at Smoke\'s');
-      const start = p.locator('input[type="datetime-local"]').first();
-      if (await start.count()) await start.fill('2026-12-18T19:30');
-      const date = p.locator('input[type="date"]').first();
-      if (await date.count()) await date.fill('2026-12-18');
-      const time = p.locator('input[type="time"]').first();
-      if (await time.count()) await time.fill('19:30');
-      const submit = p.locator('button[type=submit], button', { hasText: /create|publish|save|post/i }).last();
-      if (await submit.count()) { await submit.click(); await settle(8000); }
+      // Bonfire's event composer (bonfire_gatherings)
+      await p.fill('#composer_post_title', "Board games at Smoke's");
+      await p.fill('#event_description', 'Bring a game you love. Snacks provided.');
+      await p.fill('#event_starts_local', '2026-12-18T19:30');
+      await p.fill('#event_ends_local', '2026-12-18T23:00').catch(() => {});
+      await p.fill('#event_place', 'Ladeuzeplein, Leuven').catch(() => {});
+      await settle(1500); await shot('03b_form_filled');
+      await p.locator('button:visible', { hasText: /^\s*Post\s*$/ }).last().click();
+      await settle(8000);
+      log('url right after posting: ' + p.url()); await shot('03c_after_post');
+      log('flash/text after posting: ' + (await p.innerText('body')).replace(/\s+/g, ' ').slice(0, 300));
+      await p.goto(BASE + eventsPage); await settle();
+      const mineTab = p.getByText('My events', { exact: true }).first();
+      if (await mineTab.count()) { await mineTab.click().catch(() => {}); await settle(); await shot('03d_my_events'); }
+      log('event listed on events page: ' + ((await p.innerText('body')).includes("Board games at Smoke's") ? 'yes' : 'no'));
+      const card = p.locator('a', { hasText: "Board games at Smoke's" }).first();
+      if (await card.count()) { await card.click(); await settle(); }
       log('after create:', p.url()); await shot('04_after_create');
       const body = (await p.innerText('body')).replace(/\s+/g, ' ').slice(0, 400);
       log('page text after create: ' + body);
