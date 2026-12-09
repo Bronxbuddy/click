@@ -1,4 +1,4 @@
-import type { Gathering, Person } from '../data/types';
+import type { Gathering, Person, Presence } from '../data/types';
 import { useApp, useLoad } from '../lib/store';
 import { clock, DAY, dayLabel, monthShort, startOfDay } from '../lib/time';
 import { ErrorNote, KindTag, Logo, Puzzle, Spinner } from '../ui/bits';
@@ -7,6 +7,7 @@ import { audienceLabel } from '../ui/audience';
 export function Week() {
   const { backend, me, people, features, toast } = useApp();
   const { data, error, reload, setData } = useLoad(() => backend.upcoming(), []);
+  const where = useLoad(() => (features.places ? Promise.all([backend.presences(), backend.places()]) : Promise.resolve(null)), []);
 
   if (error) return <ErrorNote error={error} retry={reload} />;
   if (!data) return <Spinner />;
@@ -72,6 +73,10 @@ export function Week() {
         </div>
       ))}
 
+      {features.places && where.data && (
+        <WhereYourPeople presences={where.data[0]} followed={where.data[1].followed} placeIds={where.data[1].all} reload={where.reload} />
+      )}
+
       {[...byDay.entries()].map(([label, list]) => (
         <section key={label}>
           <h2 class="section-title">{label}</h2>
@@ -125,6 +130,11 @@ export function Week() {
           <a class="btn btn-coral" href="#/new">Make a plan</a>
         </div>
       )}
+
+      <div class="row two quick-links">
+        {features.places && <a class="btn btn-sand" href="#/where">Say where you'll be</a>}
+        {features.discover && <a class="btn btn-sand" href="#/around">What's on around you</a>}
+      </div>
 
       <div class="the-end">
         <Logo size={32} muted />
@@ -180,3 +190,40 @@ export function GatheringCard({ g, people, meId, compact }: { g: Gathering; peop
   );
 }
 
+
+function WhereYourPeople({ presences, followed, placeIds, reload }: { presences: Presence[]; followed: string[]; placeIds: { id: string; name: string }[]; reload: () => void }) {
+  const { backend, me, people, toast } = useApp();
+  if (!presences.length) return null;
+  const followedNames = new Set(placeIds.filter((p) => followed.includes(p.id)).map((p) => p.name.toLowerCase()));
+  const isFollowed = (p: Presence) => (p.placeId ? followed.includes(p.placeId) : followedNames.has(p.place.toLowerCase()));
+  // places you follow first, then by time; nothing else decides the order
+  const list = [...presences].sort((a, b) => Number(isFollowed(b)) - Number(isFollowed(a)) || a.from.localeCompare(b.from));
+  const now = Date.now();
+  const end = async (p: Presence) => {
+    try { await backend.endPresence(p.id); toast('Taken away.'); reload(); } catch (e) { toast(e instanceof Error ? e.message : String(e)); }
+  };
+  return (
+    <section>
+      <h2 class="section-title">Where your people will be</h2>
+      {list.map((p) => {
+        const from = new Date(p.from);
+        const until = new Date(p.until);
+        const nowThere = from.getTime() <= now;
+        const who = p.personId === me.id ? 'You' : people.get(p.personId)?.name ?? 'Someone';
+        return (
+          <div class={`card where-card ${isFollowed(p) ? 'followed' : ''}`} key={p.id}>
+            <span class="grow">
+              <span class="strong">{who}</span> {nowThere ? (p.personId === me.id ? 'are at' : 'is at') : 'will be at'} <strong>{p.place}</strong>
+              <span class="muted small block">
+                {nowThere ? `Until ${clock(until)}` : `${dayLabel(from)}, ${clock(from)} to ${clock(until)}`}
+                {isFollowed(p) ? ' · a place you follow' : ''}
+              </span>
+              {p.note && <span class="small block">“{p.note}”</span>}
+            </span>
+            {p.personId === me.id && <button class="btn btn-ghost" onClick={() => end(p)}>End now</button>}
+          </div>
+        );
+      })}
+    </section>
+  );
+}

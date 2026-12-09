@@ -1,7 +1,8 @@
 // The shapes the screens work with. Both the demo and a real Click server
 // are turned into these, so the screens never care where the data came from.
 
-export type Kind = 'hangout' | 'plan' | 'event';
+export type Kind = 'hangout' | 'plan' | 'event' | 'trip';
+export type TripMode = 'train' | 'car' | 'bike' | 'walk';
 export type Answer = 'going' | 'maybe' | 'cant';
 export type RingId = 'closest' | 'friends' | 'clicked' | 'followers';
 export type CliqueKind = 'crew' | 'community' | 'organisation' | 'family' | 'neighbourhood';
@@ -80,6 +81,42 @@ export interface Gathering {
   friendsInterested?: number;
   /** web address of the event, for sharing outside Click */
   url?: string;
+  /** what kind of happening, for filtering open events (music, film, sport, …) */
+  category?: string;
+  /** where an open event comes from, when it isn't from Click (a Gancio or Mobilizon site) */
+  source?: string;
+  /** a trip: going somewhere together; `place` is where to */
+  trip?: Trip;
+}
+
+export interface Trip {
+  from: string;
+  mode: TripMode;
+  /** for a car: free seats the driver offers, and who took one */
+  seats?: number;
+  riders?: string[];
+}
+
+/**
+ * "I'll be at…": a person says where they will be, from when until when.
+ * Nothing is tracked; it is only what they typed, seen only by the audience they picked, and it ends by itself.
+ */
+export interface Presence {
+  id: string;
+  personId: string;
+  place: string;
+  placeId?: string;
+  from: string;
+  until: string;
+  note?: string;
+  audience: Audience;
+}
+
+/** A place people can follow, to see on This week when someone they know will be there. */
+export interface Place {
+  id: string;
+  name: string;
+  kind?: string;
 }
 
 export interface Ring {
@@ -115,6 +152,15 @@ export interface NewGathering {
   audience: Audience;
   bring: string[];
   plan?: { days: string[] };
+  trip?: { from: string; mode: TripMode; seats?: number };
+}
+
+export interface NewPresence {
+  place: string;
+  from: string;
+  until: string;
+  note?: string;
+  audience: Audience;
 }
 
 /** What a server can do, so the app hides what it can't instead of showing dead buttons. */
@@ -125,6 +171,9 @@ export interface Features {
   chat: boolean;
   cliques: boolean;
   posting: boolean;
+  trips: boolean;
+  places: boolean;
+  discover: boolean;
 }
 
 export interface Backend {
@@ -145,6 +194,14 @@ export interface Backend {
   setFree(id: string, keys: string[]): Promise<Gathering>;
   chooseTime(id: string, key: string): Promise<Gathering>;
   say(id: string, text: string): Promise<Gathering>;
+  ride(id: string, mine: boolean): Promise<Gathering>;
+  presences(): Promise<Presence[]>;
+  sayWhere(input: NewPresence): Promise<Presence>;
+  endPresence(id: string): Promise<void>;
+  places(): Promise<{ all: Place[]; followed: string[] }>;
+  followPlace(id: string, follow: boolean): Promise<void>;
+  /** open (public) events nearby, soonest first */
+  discover(): Promise<Gathering[]>;
   feed(): Promise<Post[]>;
   post(text: string, audience: Audience): Promise<Post>;
   /** where the person can export or delete their account (a server page) */

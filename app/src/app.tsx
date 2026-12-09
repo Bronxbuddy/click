@@ -4,6 +4,7 @@ import { DemoBackend } from './data/demo';
 import type { ComponentChildren } from 'preact';
 import type { Backend, Features, Person } from './data/types';
 import { AppCtx, useApp, useRoute, type AppState } from './lib/store';
+import { Around } from './screens/Around';
 import { EventView } from './screens/EventView';
 import { Feed } from './screens/Feed';
 import { NewThing } from './screens/NewThing';
@@ -11,6 +12,7 @@ import { People } from './screens/People';
 import { PlanView } from './screens/PlanView';
 import { Week } from './screens/Week';
 import { Welcome } from './screens/Welcome';
+import { Where } from './screens/Where';
 import { You } from './screens/You';
 import { Avatar, Logo, Spinner } from './ui/bits';
 
@@ -76,10 +78,12 @@ function Shell({ toast }: { toast: string }) {
       case 'people': return <People />;
       case 'news': return <Feed />;
       case 'you': return <You />;
+      case 'where': return <Where />;
+      case 'around': return <Around />;
       default: return <Week />;
     }
   })();
-  const tab = page === 'people' ? 'people' : page === 'news' ? 'news' : page === 'you' ? 'you' : page === 'new' ? 'new' : 'week';
+  const tab = page === 'people' ? 'people' : page === 'news' ? 'news' : page === 'around' ? 'around' : page === 'new' ? 'new' : page === 'you' ? 'you' : 'week';
   return (
     <div class="shell">
       <Header />
@@ -87,11 +91,11 @@ function Shell({ toast }: { toast: string }) {
       <nav class="tabs" aria-label="Main">
         <Tab href="#/" on={tab === 'week'} label="This week" icon={<path d="M3 10h18M8 3v4M16 3v4" />} extra={<rect x="3" y="5" width="18" height="16" rx="4" />} />
         <Tab href="#/news" on={tab === 'news'} label="News" icon={<path d="M7 9h10M7 13h10M7 17h6" />} extra={<rect x="3" y="4" width="18" height="17" rx="4" />} />
-        <a class="tab-new" href="#/new" aria-label="Make a hangout, plan or event" aria-current={tab === 'new' ? 'page' : undefined}>
+        <a class="tab-new" href="#/new" aria-label="Make a hangout, plan, event or trip" aria-current={tab === 'new' ? 'page' : undefined}>
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         </a>
         <Tab href="#/people" on={tab === 'people'} label="Cliques" icon={<><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /></>} extra={<circle cx="12" cy="12" r="9" />} />
-        <Tab href="#/you" on={tab === 'you'} label="You" icon={<path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5" />} extra={<circle cx="12" cy="9" r="4" />} />
+        <Tab href="#/around" on={tab === 'around'} label="Around" icon={<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />} extra={<circle cx="12" cy="10" r="2.2" />} />
       </nav>
       <div class={`toast ${toast ? 'show' : ''}`} role="status" aria-live="polite">{toast}</div>
     </div>

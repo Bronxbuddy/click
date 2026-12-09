@@ -7,7 +7,7 @@
 // the Mastodon home timeline for the feed and the GraphQL API for circles.
 
 import type {
-  Answer, Audience, Backend, Clique, CliqueKind, Features, Gathering, NewGathering, Person, Post, Ring,
+  Answer, Audience, Backend, Clique, CliqueKind, Features, Gathering, NewGathering, NewPresence, Person, Place, Post, Presence, Ring,
 } from './types';
 import { colorFor } from '../ui/colors';
 
@@ -145,7 +145,7 @@ export class BonfireBackend implements Backend {
       const info = await this.req<{ features: string[] }>('/api/click/v1');
       const f = new Set(info.features);
       this.clickFeatures = f;
-      this.click = { events: f.has('events'), plans: f.has('plans'), bringLists: f.has('bring_lists'), chat: f.has('chat'), cliques: f.has('cliques'), posting: f.has('posting') };
+      this.click = { events: f.has('events'), plans: f.has('plans'), bringLists: f.has('bring_lists'), chat: f.has('chat'), cliques: f.has('cliques'), posting: f.has('posting'), trips: f.has('trips'), places: f.has('places'), discover: f.has('discover') };
     } catch {
       this.click = null;
     }
@@ -158,7 +158,7 @@ export class BonfireBackend implements Backend {
 
   async features(): Promise<Features> {
     const f = await this.clickApi();
-    return f ?? { events: false, plans: false, bringLists: false, chat: false, cliques: true, posting: true };
+    return f ?? { events: false, plans: false, bringLists: false, chat: false, cliques: true, posting: true, trips: false, places: false, discover: false };
   }
 
   async me(): Promise<Person> {
@@ -237,6 +237,18 @@ export class BonfireBackend implements Backend {
   setFree(id: string, keys: string[]) { return this.act(id, 'free', { keys }); }
   chooseTime(id: string, key: string) { return this.act(id, 'choose', { key }); }
   say(id: string, text: string) { return this.act(id, 'chat', { text }); }
+
+  ride(id: string, mine: boolean) { return this.act(id, 'ride', { mine }); }
+  async presences(): Promise<Presence[]> { return this.clickFeatures.has('places') ? this.req<Presence[]>('/api/click/v1/presences') : []; }
+  sayWhere(input: NewPresence) { return this.req<Presence>('/api/click/v1/presences', { method: 'POST', body: JSON.stringify(input) }); }
+  endPresence(id: string) { return this.req<void>(`/api/click/v1/presences/${encodeURIComponent(id)}`, { method: 'DELETE' }); }
+  async places() { return this.clickFeatures.has('places') ? this.req<{ all: Place[]; followed: string[] }>('/api/click/v1/places') : { all: [], followed: [] }; }
+  followPlace(id: string, follow: boolean) { return this.req<void>(`/api/click/v1/places/${encodeURIComponent(id)}/follow`, { method: follow ? 'POST' : 'DELETE' }); }
+
+  async discover(): Promise<Gathering[]> {
+    if (!this.clickFeatures.has('discover')) return [];
+    return (await this.req<Gathering[]>('/api/click/v1/discover')).map((g) => this.fix(g));
+  }
 
   async feed(): Promise<Post[]> {
     if ((await this.clickApi()) && this.clickFeatures.has('feed')) return this.req<Post[]>('/api/click/v1/feed');

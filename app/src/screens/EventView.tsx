@@ -7,6 +7,7 @@ import { audienceLabel } from '../ui/audience';
 import { Avatar, Back, ErrorNote, KindTag, Puzzle, Spinner } from '../ui/bits';
 
 const ANSWERS: [Answer, string][] = [['going', "I'm in"], ['maybe', 'Maybe'], ['cant', "Can't"]];
+const MODE_LABEL = { train: 'By train', car: 'By car', bike: 'By bike', walk: 'On foot' } as const;
 
 export function EventView({ id }: { id: string }) {
   const app = useApp();
@@ -99,6 +100,37 @@ export function EventView({ id }: { id: string }) {
           ))}
         </div>
       )}
+
+      {g.trip && (() => {
+        const t = g.trip;
+        const riders = t.riders ?? [];
+        const iRide = riders.includes(me.id);
+        const left = (t.seats ?? 0) - riders.length;
+        return (
+          <div class="card trip-card">
+            <div class="strong">{MODE_LABEL[t.mode]}</div>
+            <div class="trip-line">
+              <span><span class="muted small block">From</span>{t.from}</span>
+              <span class="trip-arrow" aria-hidden="true">→</span>
+              <span><span class="muted small block">To</span>{g.place ?? 'somewhere nice'}</span>
+            </div>
+            {t.mode === 'car' && (
+              <>
+                <div class="muted small">
+                  {riders.length ? `Riding along: ${riders.map((r) => (r === me.id ? 'you' : people.get(r)?.name ?? 'someone')).join(', ')}. ` : ''}
+                  {left > 0 ? `${left} seat${left > 1 ? 's' : ''} free.` : 'The car is full.'}
+                </div>
+                {!isHost && (iRide ? (
+                  <button class="btn btn-outline-teal" disabled={busy} onClick={() => run(() => backend.ride(g.id, false), 'Seat given back.')}>Give my seat back</button>
+                ) : left > 0 && (
+                  <button class="btn btn-teal" disabled={busy} onClick={() => run(() => backend.ride(g.id, true), `You have a seat with ${people.get(g.hostId)?.name ?? 'the driver'}.`)}>Take a seat</button>
+                ))}
+              </>
+            )}
+            {t.mode === 'train' && <div class="muted small">Tap "I'm in" and you'll travel together. Everyone buys their own ticket.</div>}
+          </div>
+        );
+      })()}
 
       {g.travel && (
         <div class="card">

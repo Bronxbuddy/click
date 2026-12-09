@@ -2,7 +2,7 @@
 // (localStorage). Nothing leaves the device. "Start over" in You wipes it.
 
 import type {
-  Answer, Audience, Backend, Clique, CliqueKind, Features, Gathering, NewGathering, Person, Post, Ring,
+  Answer, Audience, Backend, Clique, CliqueKind, Features, Gathering, NewGathering, NewPresence, Person, Place, Post, Presence, Ring,
 } from './types';
 import { addDays, at, isoDate, startOfDay } from '../lib/time';
 import { colorFor } from '../ui/colors';
@@ -17,6 +17,9 @@ interface State {
   cliques: Clique[];
   gatherings: Gathering[];
   posts: Post[];
+  presences?: Presence[];
+  places?: Place[];
+  followedPlaces?: string[];
   seq: number;
 }
 
@@ -111,6 +114,54 @@ function seed(myName: string): State {
     },
   ];
 
+  const satAfter = next(6, 8);
+  gatherings.push(
+    {
+      id: 'ghent-trip', kind: 'trip', title: 'Day trip to Ghent', hostId: 'luca',
+      start: at(isoDate(satAfter), '09:12'), place: 'Gent-Sint-Pieters',
+      description: 'Castle, fries, and the Graslei if it is not raining.',
+      audience: { kind: 'ring', ring: 'friends' }, color: '#2F5E8C',
+      guests: [{ personId: 'luca', answer: 'going' }, { personId: 'mira', answer: 'going' }, { personId: ME, answer: 'invited' }],
+      bring: [], chat: [], trip: { from: 'Leuven station', mode: 'train' },
+      travel: 'The 09:12 IC to Gent-Sint-Pieters, platform 7. Buy a weekend ticket.',
+    },
+    {
+      id: 'freyr-car', kind: 'trip', title: 'Climbing outside at Freyr', hostId: 'ines',
+      start: at(isoDate(addDays(satAfter, 1)), '08:00'), place: 'Rochers de Freyr',
+      audience: { kind: 'clique', cliqueId: 'climbing' }, coverLabel: 'Climbing Leuven', color: '#5E7A2B',
+      guests: [{ personId: 'ines', answer: 'going' }, { personId: 'tom', answer: 'going' }],
+      bring: [{ id: 'f1', label: 'A rope', personId: 'ines' }, { id: 'f2', label: 'Quickdraws' }], chat: [],
+      trip: { from: 'Parking Heverlee station', mode: 'car', seats: 3, riders: ['tom'] },
+    },
+  );
+
+  const openEvent = (id: string, title: string, day: Date, time: string, place: string, category: string, source: string, description: string, color: string): Gathering => ({
+    id, kind: 'event', title, start: at(isoDate(day), time), place, category, source, description, color,
+    hostId: 'an', audience: { kind: 'public' }, guests: [], bring: [], chat: [],
+  });
+  gatherings.push(
+    openEvent('zed-film', 'My Fair Lady (1964), restored', addDays(new Date(), 1), '20:00', 'Cinema ZED', 'Film', 'Cinema ZED', 'The restored print, in English with Dutch subtitles.', '#8C3F5E'),
+    openEvent('jazz-belge', 'Tuesday jazz jam', tue, '21:00', 'Café Belge', 'Music', 'Gancio Leuven', 'Bring an instrument or just listen. Free entry.', '#9A6B12'),
+    openEvent('repair-cafe', 'Repair café', sat, '10:00', 'Wijkcentrum De Wildeman', 'Community', 'Mobilizon (mobilizon.be)', 'Broken toaster? Torn jacket? Volunteers help you fix it.', '#1F6F68'),
+    openEvent('run-club', 'Sunday social run, 5 km', next(0, 1), '10:00', 'Kessel-Lo park', 'Sport', 'Gancio Leuven', 'Slow pace, coffee after. Nobody gets left behind.', '#5E7A2B'),
+    openEvent('quiz', 'Pub quiz for good causes', addDays(new Date(), 4), '20:00', "De Giraf", 'Games', 'Gancio Leuven', 'Teams of up to six. Proceeds go to the food bank.', '#2F5E8C'),
+  );
+  const market = gatherings.find((g) => g.id === 'market-sat');
+  if (market) market.category = 'Community';
+
+  const places: Place[] = [
+    { id: 'belge', name: 'Café Belge', kind: 'Café' },
+    { id: 'agora', name: 'Agora learning centre', kind: 'Library' },
+    { id: 'zed', name: 'Cinema ZED', kind: 'Cinema' },
+    { id: 'boulder', name: 'Klimzaal Boulder Leuven', kind: 'Climbing gym' },
+    { id: 'ladeuze', name: 'Ladeuzeplein', kind: 'Square' },
+  ];
+  const presences: Presence[] = [
+    { id: 'pr1', personId: 'noor', place: 'Café Belge', placeId: 'belge', from: new Date(now - 3600_000).toISOString(), until: new Date(now + 2 * 3600_000).toISOString(), note: 'Working on my thesis, come say hi', audience: { kind: 'ring', ring: 'friends' } },
+    { id: 'pr2', personId: 'luca', place: 'Agora learning centre', placeId: 'agora', from: at(isoDate(addDays(new Date(), 1)), '10:00'), until: at(isoDate(addDays(new Date(), 1)), '16:00'), audience: { kind: 'ring', ring: 'closest' } },
+    { id: 'pr3', personId: 'tom', place: 'Klimzaal Boulder Leuven', placeId: 'boulder', from: at(isoDate(addDays(new Date(), 2)), '18:00'), until: at(isoDate(addDays(new Date(), 2)), '20:30'), audience: { kind: 'clique', cliqueId: 'climbing' } },
+  ];
+
   const posts: Post[] = [
     { id: 'p1', authorId: 'luca', text: 'Finished fixing the bike lights. The repair café folks are wizards.', at: hoursAgo(3), audienceLabel: 'Friends' },
     { id: 'p2', authorId: 'noor', text: 'Anyone up for the Christmas concert at the Predikherenkerk next week? I have two spare tickets.', at: hoursAgo(20), audienceLabel: 'Closest' },
@@ -118,7 +169,7 @@ function seed(myName: string): State {
     { id: 'p4', authorId: 'mira', text: 'Soup night at ours on Sunday, there is enough for everyone in the house.', at: hoursAgo(52), audienceLabel: 'Housemates' },
   ];
 
-  return { myName, people, rings, cliques, gatherings, posts, seq: 1 };
+  return { myName, people, rings, cliques, gatherings, posts, presences, places, followedPlaces: ['belge'], seq: 1 };
 }
 
 export class DemoBackend implements Backend {
@@ -144,7 +195,7 @@ export class DemoBackend implements Backend {
   private done<T>(v: T): Promise<T> { this.save(); return Promise.resolve(structuredClone(v)); }
 
   async features(): Promise<Features> {
-    return { events: true, plans: true, bringLists: true, chat: true, cliques: true, posting: true };
+    return { events: true, plans: true, bringLists: true, chat: true, cliques: true, posting: true, trips: true, places: true, discover: true };
   }
   async me() { return structuredClone(this.s.people.find((p) => p.id === ME)!); }
   async people() { return structuredClone(this.s.people); }
@@ -164,7 +215,9 @@ export class DemoBackend implements Backend {
 
   async upcoming() {
     const cutoff = startOfDay(new Date()).getTime();
-    return structuredClone(this.s.gatherings.filter((g) => !g.start || new Date(g.start).getTime() >= cutoff));
+    // open events from elsewhere only show up here once you answered them; otherwise they live in Around
+    const mineOrOpen = (g: Gathering) => !g.source || g.guests.some((x) => x.personId === ME);
+    return structuredClone(this.s.gatherings.filter((g) => (!g.start || new Date(g.start).getTime() >= cutoff) && mineOrOpen(g)));
   }
 
   async gathering(id: string) { return structuredClone(this.find(id)); }
@@ -177,6 +230,7 @@ export class DemoBackend implements Backend {
       color: colorFor(input.title), guests: [{ personId: ME, answer: 'going' }, ...this.invitees(input.audience).map((personId) => ({ personId, answer: 'invited' as const }))],
       bring: input.bring.filter(Boolean).map((label, i) => ({ id: `b${i}`, label })), chat: [],
       plan: input.plan ? { days: input.plan.days, slots: [LUNCH, AFTERNOON, EVENING], free: {} } : undefined,
+      trip: input.trip ? { ...input.trip, riders: [] } : undefined,
     };
     this.s.gatherings.push(g);
     return this.done(g);
@@ -229,6 +283,66 @@ export class DemoBackend implements Backend {
     const g = this.find(id);
     g.chat.push({ id: this.id('msg'), personId: ME, text, at: new Date().toISOString() });
     return this.done(g);
+  }
+
+  ride(id: string, mine: boolean) {
+    const g = this.find(id);
+    if (g.trip) {
+      const riders = (g.trip.riders ?? []).filter((r) => r !== ME);
+      if (mine && riders.length < (g.trip.seats ?? 0)) riders.push(ME);
+      g.trip.riders = riders;
+      if (mine && !g.guests.some((x) => x.personId === ME && x.answer === 'going')) {
+        g.guests = g.guests.filter((x) => x.personId !== ME).concat({ personId: ME, answer: 'going' });
+      }
+    }
+    return this.done(g);
+  }
+
+  async discover() {
+    const cutoff = startOfDay(new Date()).getTime();
+    return structuredClone(this.s.gatherings
+      .filter((g) => g.audience.kind === 'public' && g.start && new Date(g.start).getTime() >= cutoff)
+      .sort((a, b) => a.start!.localeCompare(b.start!)));
+  }
+
+  private ensurePlaces() {
+    this.s.presences ??= [];
+    this.s.places ??= [];
+    this.s.followedPlaces ??= [];
+  }
+
+  async presences() {
+    this.ensurePlaces();
+    const now = Date.now();
+    // a presence ends by itself once its time is up: nothing lingers
+    this.s.presences = this.s.presences!.filter((p) => new Date(p.until).getTime() > now);
+    this.save();
+    return structuredClone(this.s.presences!.sort((a, b) => a.from.localeCompare(b.from)));
+  }
+
+  sayWhere(input: NewPresence) {
+    this.ensurePlaces();
+    const known = this.s.places!.find((p) => p.name.toLowerCase() === input.place.trim().toLowerCase());
+    const pr: Presence = { id: this.id('presence'), personId: ME, ...input, place: input.place.trim(), placeId: known?.id };
+    this.s.presences!.push(pr);
+    return this.done(pr);
+  }
+
+  endPresence(id: string) {
+    this.ensurePlaces();
+    this.s.presences = this.s.presences!.filter((p) => !(p.id === id && p.personId === ME));
+    return this.done(undefined);
+  }
+
+  async places() {
+    this.ensurePlaces();
+    return structuredClone({ all: this.s.places!, followed: this.s.followedPlaces! });
+  }
+
+  followPlace(id: string, follow: boolean) {
+    this.ensurePlaces();
+    this.s.followedPlaces = this.s.followedPlaces!.filter((x) => x !== id).concat(follow ? [id] : []);
+    return this.done(undefined);
   }
 
   async feed() {

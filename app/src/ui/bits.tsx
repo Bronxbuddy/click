@@ -43,7 +43,7 @@ export function Puzzle({ guests, people, meId, size = 34 }: { guests: Guest[]; p
   );
 }
 
-const KIND_LABEL: Record<Kind, string> = { hangout: 'Hangout', plan: 'Plan', event: 'Event' };
+const KIND_LABEL: Record<Kind, string> = { hangout: 'Hangout', plan: 'Plan', event: 'Event', trip: 'Trip' };
 export function KindTag({ kind, publicEvent }: { kind: Kind; publicEvent?: boolean }) {
   return <span class={`tag tag-${kind}`}>{publicEvent ? 'Public event' : KIND_LABEL[kind]}</span>;
 }
