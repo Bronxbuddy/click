@@ -7,7 +7,7 @@ name: Build Click image
 
 on:
   push:
-    paths-ignore: ['**.md', 'docs/**', 'windows/**']
+    paths-ignore: ['**.md', 'docs/**', 'windows/**', '.gitattributes']
   schedule:
     - cron: '0 3 1 * *'
   workflow_dispatch:
@@ -23,7 +23,7 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
