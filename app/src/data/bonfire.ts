@@ -109,6 +109,7 @@ export class BonfireBackend implements Backend {
   readonly accountPageUrl: string;
   private s: Session;
   private click: Features | null | undefined;
+  private clickFeatures = new Set<string>();
   private known = new Map<string, Person>();
 
   constructor(s: Session) {
@@ -142,6 +143,7 @@ export class BonfireBackend implements Backend {
     try {
       const info = await this.req<{ features: string[] }>('/api/click/v1');
       const f = new Set(info.features);
+      this.clickFeatures = f;
       this.click = { events: f.has('events'), plans: f.has('plans'), bringLists: f.has('bring_lists'), chat: f.has('chat'), cliques: f.has('cliques'), posting: f.has('posting') };
     } catch {
       this.click = null;
@@ -236,7 +238,7 @@ export class BonfireBackend implements Backend {
   say(id: string, text: string) { return this.act(id, 'chat', { text }); }
 
   async feed(): Promise<Post[]> {
-    if ((await this.clickApi())?.posting) return this.req<Post[]>('/api/click/v1/feed');
+    if ((await this.clickApi()) && this.clickFeatures.has('feed')) return this.req<Post[]>('/api/click/v1/feed');
     // plain Bonfire: the Mastodon home timeline, newest first, only the last week, and it ends
     const weekAgo = Date.now() - 7 * 86400_000;
     const statuses = await this.req<{ id: string; account: MastoAccount; content: string; created_at: string; visibility: string; reblog?: unknown }[]>('/api/v1/timelines/home?limit=40');
