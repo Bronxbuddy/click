@@ -15,6 +15,13 @@ grep -v '^\s*#' "$CLICK/overlay/extensions.txt" | sed '/^\s*$/d' | while read -r
   echo "Enabled ${ext}"
 done
 
+# 2b. Test builds: include Click's own extension (bonfire_click) from a branch.
+#     It is not in the Social flavour's list, so add it there.
+if [ -n "${BONFIRE_CLICK_REF:-}" ]; then
+  echo "bonfire_click = \"https://github.com/Bronxbuddy/bonfire_click#${BONFIRE_CLICK_REF}\"" >> extensions/social/deps.git
+  echo "Added bonfire_click from branch ${BONFIRE_CLICK_REF}"
+fi
+
 # 3. Layer Click's settings on top of the Social flavour's
 { echo; echo "# ---- Click overlay ----"; grep -v '^import Config' "$CLICK/overlay/click.exs"; } >> extensions/social/config/social.exs
 

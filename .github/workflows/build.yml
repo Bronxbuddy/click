@@ -16,13 +16,21 @@ on:
         description: 'Bonfire version to build on (a tag such as v1.1.2). Leave empty for the latest stable release.'
         required: false
         default: ''
+      bonfire_click_ref:
+        description: 'Test build: a bonfire_click branch to include (for example claude/some-branch). Leave empty to build without it.'
+        required: false
+        default: ''
+      test_tag:
+        description: 'Test build: publish only as ghcr.io/bronxbuddy/click:<this tag>, leaving :latest alone. Leave empty for a normal build.'
+        required: false
+        default: ''
 
 permissions:
   contents: read
   packages: write
 
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.ref }}-${{ github.event.inputs.test_tag || 'release' }}
   cancel-in-progress: false
 
 jobs:
@@ -47,6 +55,17 @@ jobs:
           fi
           echo "Building on Bonfire $REF"
           echo "ref=$REF" >> "$GITHUB_OUTPUT"
+          TEST_TAG="${{ github.event.inputs.test_tag }}"
+          {
+            echo 'tags<<EOF'
+            if [ -n "$TEST_TAG" ]; then
+              echo "ghcr.io/bronxbuddy/click:${TEST_TAG}"
+            else
+              echo "ghcr.io/bronxbuddy/click:latest"
+              echo "ghcr.io/bronxbuddy/click:${REF}"
+            fi
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
 
       - name: Get Click (this repo)
         uses: actions/checkout@v4
@@ -69,6 +88,8 @@ jobs:
         uses: extractions/setup-just@v2
 
       - name: Prepare Bonfire with Click's overlay
+        env:
+          BONFIRE_CLICK_REF: ${{ github.event.inputs.bonfire_click_ref }}
         run: bash click/scripts/prepare.sh "$GITHUB_WORKSPACE/app" "$GITHUB_WORKSPACE/click"
 
       - uses: docker/setup-buildx-action@v3
@@ -99,9 +120,7 @@ jobs:
             ELIXIR_DOCKER_IMAGE=${{ env.ELIXIR_DOCKER_IMAGE }}
             CLONES_PATH_TO_COPY=data/null
             BONFIRE_DISPLAY_VERSION=${{ steps.ref.outputs.ref }}-click
-          tags: |
-            ghcr.io/bronxbuddy/click:latest
-            ghcr.io/bronxbuddy/click:${{ steps.ref.outputs.ref }}
+          tags: ${{ steps.ref.outputs.tags }}
           labels: |
             org.opencontainers.image.source=https://github.com/Bronxbuddy/click
             org.opencontainers.image.description=Click, built on Bonfire ${{ steps.ref.outputs.ref }}
