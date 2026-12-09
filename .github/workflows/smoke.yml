@@ -75,6 +75,9 @@ jobs:
           npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
           node events.js
+      - name: Check the Click app
+        if: always()
+        run: cd .github/smoke && node app.js
       - name: Server log (last lines)
         if: always()
         working-directory: windows
