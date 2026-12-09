@@ -68,8 +68,12 @@ const log = (...a) => console.log('[smoke]', ...a);
       const mineTab = p.getByText('My events', { exact: true }).first();
       if (await mineTab.count()) { await mineTab.click().catch(() => {}); await settle(); await shot('03d_my_events'); }
       log('event listed on events page: ' + ((await p.innerText('body')).includes("Board games at Smoke's") ? 'yes' : 'no'));
-      const card = p.locator('a', { hasText: "Board games at Smoke's" }).first();
-      if (await card.count()) { await card.click(); await settle(); }
+      await p.getByText('Board games at Smoke', { exact: false }).first().click().catch(e => log('could not open event: ' + e.message.slice(0, 80)));
+      await settle();
+      const evButtons = await p.$$eval('a, button', els => [...new Set(els.map(e => e.innerText.trim().replace(/\s+/g, ' ')).filter(t => t && t.length < 40))]);
+      log('buttons on event page: ' + evButtons.join(' / '));
+      const evLinks = await p.$$eval('a[href]', els => [...new Set(els.map(e => e.getAttribute('href')).filter(h => !/^\/(settings|feed|notifications|messages|about|conduct|privacy|users|hashtags|switch-user|logout|dashboard)?$/.test(h)))]);
+      log('links on event page: ' + evLinks.join(' '));
       log('after create:', p.url()); await shot('04_after_create');
       const body = (await p.innerText('body')).replace(/\s+/g, ' ').slice(0, 400);
       log('page text after create: ' + body);
