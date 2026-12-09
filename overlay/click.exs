@@ -16,3 +16,9 @@ config :bonfire, :ui,
     :bonfire_ui_messages,
     :bonfire_files
   ]
+
+# Let people create their own events. Bonfire's events extension ships with
+# this switched off ("Event publishing" in instance settings); Click is
+# events-first, so it starts on. An admin can still switch it off there.
+config :bonfire_gatherings, Bonfire.Gatherings.Events, local_creation: true
+config :bonfire, Bonfire.Gatherings.Events, local_creation: true
