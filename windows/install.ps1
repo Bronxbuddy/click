@@ -28,6 +28,7 @@ RELEASE_COOKIE=$(New-Secret 32)
 MAIL_BACKEND=none
 SEARCH_ADAPTER=none
 FEDERATE=no
+ENABLE_SSO_PROVIDER=true
 DB_MIGRATE_INDEXES_CONCURRENTLY=false
 LANG=en_US.UTF-8
 "@ | Set-Content -Encoding ascii ".env"
