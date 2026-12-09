@@ -37,7 +37,7 @@ function seed(myName: string): State {
     p(ME, myName),
     p('sam', 'Sam'), p('noor', 'Noor'), p('jamal', 'Jamal'), p('luca', 'Luca'),
     p('ines', 'Inès'), p('mira', 'Mira'), p('tom', 'Tom'), p('elif', 'Elif'),
-    p('ruben', 'Ruben', { handle: '@ruben@mastodon.social', remote: true }),
+    p('ruben', 'Ruben', { handle: '@ruben@click.example', remote: true }),
     p('an', 'An'), p('kobe', 'Kobe'), p('lotte', 'Lotte'),
   ];
   const rings: Ring[] = [
