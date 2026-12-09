@@ -6,11 +6,11 @@ const fs = require('fs');
 const BASE = process.env.BASE || 'http://localhost:4000';
 fs.mkdirSync('shots', { recursive: true });
 const log = (...a) => console.log('[app]', ...a);
+const problems = [];
 (async () => {
   const b = await chromium.launch({ channel: 'chromium' });
   const ctx = await b.newContext({ ...devices['Pixel 7'] });
   const p = await ctx.newPage();
-  const problems = [];
   p.on('pageerror', (e) => problems.push('page error: ' + e.message));
   p.on('response', async (r) => {
     const u = r.url();
@@ -75,6 +75,6 @@ const log = (...a) => console.log('[app]', ...a);
   await p.click('button:has-text("Make clique")').catch(() => {}); await wait(3000);
   log('clique made: ' + ((await text()).includes('Smoke crew') ? 'yes' : 'no')); await shot('11_clique');
 
-  log(problems.length ? 'PROBLEMS:\n  ' + problems.join('\n  ') : 'no failed API calls, no page errors');
   await b.close();
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch((e) => { console.error(e); process.exitCode = 1; })
+  .finally(() => log(problems.length ? 'PROBLEMS:\n  ' + problems.join('\n  ') : 'no failed API calls, no page errors'));
