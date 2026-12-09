@@ -15,7 +15,7 @@ on:
         default: 'latest'
 
 permissions:
-  contents: read
+  contents: write
   packages: read
 
 jobs:
@@ -73,6 +73,13 @@ jobs:
         if: always()
         working-directory: windows
         run: docker compose logs web 2>&1 | grep -viE '\[debug\]' | tail -150
+      - name: Keep screenshots on the smoke-results branch
+        if: always()
+        run: |
+          cd .github/smoke/shots 2>/dev/null || exit 0
+          git init -q -b smoke-results && git add -A
+          git -c user.name=click-smoke -c user.email=smoke@users.noreply.github.com commit -qm "Smoke test screenshots, run ${{ github.run_id }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" smoke-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:

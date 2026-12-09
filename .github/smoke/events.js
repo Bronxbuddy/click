@@ -64,7 +64,23 @@ const log = (...a) => console.log('[smoke]', ...a);
       log('calendar links: ' + (ics.join(' ; ') || 'NONE'));
       const rsvp = await p.$$eval('button', els => els.map(e => e.innerText.trim()).filter(t => /going|interested|attend|rsvp|join/i.test(t)));
       log('rsvp buttons: ' + (rsvp.join(' / ') || 'NONE'));
-    } else log('no create button found');
+    } else {
+      log('no create button on the events page, trying My events and Compose');
+      const mine = p.locator('a, button', { hasText: /^My events$/ }).first();
+      if (await mine.count()) { await mine.click(); await settle(); await shot('03_my_events');
+        log('my events text: ' + (await p.innerText('main').catch(() => p.innerText('body'))).replace(/\s+/g, ' ').slice(0, 300)); }
+      const compose = p.locator('a, button', { hasText: /^Compose$/ }).first();
+      if (await compose.count()) {
+        await compose.click(); await settle(); await shot('04_composer');
+        const opts = await p.$$eval('a, button, [role=menuitem], label, option', els => [...new Set(els.map(e => (e.innerText || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ')).filter(t => t && t.length < 50))]);
+        log('composer options: ' + opts.join(' / '));
+        const evOpt = p.locator('a, button, [role=menuitem], label', { hasText: /event/i }).first();
+        if (await evOpt.count()) { await evOpt.click().catch(() => {}); await settle(); await shot('05_composer_event');
+          const fields = await p.$$eval('input, textarea, select', els => els.filter(e => e.type !== 'hidden' && e.offsetParent).map(e => `${e.tagName.toLowerCase()}#${e.id}[name=${e.name}][type=${e.type}] ${e.placeholder || ''}`));
+          log('event composer fields:\n  ' + fields.join('\n  ')); }
+        else log('no event option in composer');
+      }
+    }
   }
   await b.close();
 })().catch(e => { console.log('[smoke] FAILED', e.message); process.exit(1); });
