@@ -26,7 +26,8 @@ function redirectUri() { return location.origin + location.pathname; }
 
 export function normaliseServer(input: string): string {
   let s = input.trim().replace(/\/+$/, '');
-  if (!/^https?:\/\//.test(s)) s = 'https://' + s;
+  // a bare address means https, except on this computer (localhost), which is only ever plain http
+  if (!/^https?:\/\//.test(s)) s = (/^(localhost|127\.0\.0\.1)(:|$)/.test(s) ? 'http://' : 'https://') + s;
   return new URL(s).origin;
 }
 

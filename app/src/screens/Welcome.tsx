@@ -9,7 +9,7 @@ export function Welcome({ onDemo, error }: { onDemo: (name: string) => void; err
   const [problem, setProblem] = useState(error || '');
   const [mode, setMode] = useState<'pick' | 'demo' | 'server'>('pick');
 
-  useEffect(() => { sameOriginServer().then((s) => { if (s) { setServer(new URL(s).host); setMode('server'); } }); }, []);
+  useEffect(() => { sameOriginServer().then((s) => { if (s) { setServer(s.startsWith('https://') ? new URL(s).host : s); setMode('server'); } }); }, []);
 
   const signIn = async (e: Event) => {
     e.preventDefault();
