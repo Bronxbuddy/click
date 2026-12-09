@@ -1,0 +1,23 @@
+# Click server: the app and its database.
+# Started and updated by the .bat files in this folder; you don't need to edit this.
+services:
+  web:
+    image: ghcr.io/bronxbuddy/click:latest
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      - POSTGRES_HOST=db
+    ports:
+      - "127.0.0.1:4000:4000"
+    depends_on: [db]
+    volumes:
+      - ./data/uploads:/opt/app/data/uploads
+  db:
+    image: postgis/postgis:17-3.5-alpine
+    restart: unless-stopped
+    env_file: [.env]
+    shm_size: 1gb
+    volumes:
+      - db-data:/var/lib/postgresql/data
+volumes:
+  db-data:
