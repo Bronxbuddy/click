@@ -1,0 +1,81 @@
+name: Smoke test Click image
+
+# Starts the newest Click image with a database, signs up a test user and
+# checks the events pages. Screenshots are kept with the run for 7 days.
+
+on:
+  workflow_run:
+    workflows: ['Build Click image']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Image tag to test'
+        required: false
+        default: 'latest'
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to GitHub's image registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Start Click
+        working-directory: windows
+        run: |
+          TAG="${{ github.event.inputs.tag || 'latest' }}"
+          docker pull "ghcr.io/bronxbuddy/click:${TAG}"
+          docker tag "ghcr.io/bronxbuddy/click:${TAG}" ghcr.io/bronxbuddy/click:latest
+          rnd() { openssl rand -base64 "$1" | tr -d '\n/+='; }
+          cat > .env <<ENV
+          HOSTNAME=localhost
+          PUBLIC_PORT=4000
+          SERVER_PORT=4000
+          POSTGRES_USER=postgres
+          POSTGRES_DB=bonfire_db
+          POSTGRES_PASSWORD=$(rnd 24)
+          SECRET_KEY_BASE=$(rnd 64)
+          SIGNING_SALT=$(rnd 16)
+          ENCRYPTION_SALT=$(rnd 16)
+          RELEASE_COOKIE=$(rnd 24)
+          MAIL_BACKEND=none
+          SEARCH_ADAPTER=none
+          FEDERATE=no
+          DB_MIGRATE_INDEXES_CONCURRENTLY=false
+          LANG=en_US.UTF-8
+          ENV
+          sed -i 's/^ *//' .env
+          docker compose up -d
+          for i in $(seq 1 90); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4000/ || true)
+            [ "$code" = "200" ] && echo "Up after $((i*5))s" && exit 0
+            sleep 5
+          done
+          docker compose logs web | tail -100; exit 1
+      - name: Check events pages
+        run: |
+          cd .github/smoke
+          npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          node events.js
+      - name: Server log (last lines)
+        if: always()
+        working-directory: windows
+        run: docker compose logs web 2>&1 | grep -viE '\[debug\]' | tail -150
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-screenshots
+          path: .github/smoke/shots
+          retention-days: 7

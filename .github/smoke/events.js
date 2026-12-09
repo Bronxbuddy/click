@@ -1,0 +1,70 @@
+// Smoke test for a running Click server: sign up, find the events pages,
+// try to create an event, and look for calendar (.ics) export.
+// Prints a plain summary and saves screenshots to ./shots.
+const { chromium } = require('playwright');
+const fs = require('fs');
+const BASE = process.env.BASE || 'http://localhost:4000';
+fs.mkdirSync('shots', { recursive: true });
+const log = (...a) => console.log('[smoke]', ...a);
+(async () => {
+  const b = await chromium.launch();
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+  const shot = async (n) => { await p.screenshot({ path: `shots/${n}.png`, fullPage: true }); };
+  const settle = async (ms = 6000) => { await p.waitForTimeout(ms); };
+
+  await p.goto(BASE + '/signup'); await settle(3000);
+  await p.fill('#signup-form_email_0_email_address', 'smoke@example.com');
+  await p.fill('#signup-form_credential_0_password', 'ClickTest12345!');
+  await p.fill('#signup-form_credential_0_password_confirmation', 'ClickTest12345!');
+  await p.click('button[type=submit]:has-text("Sign up")'); await settle(4000);
+  await p.fill('#create-user-form_profile_0_name', 'Smoke');
+  await p.fill('#create-user-form_character_0_username', 'smoke');
+  await p.check('#create-user-code-of-conduct-consent', { force: true }).catch(() => {});
+  await p.click('button:has-text("Create")'); await settle(8000);
+  log('after signup:', p.url());
+  await p.goto(BASE + '/dashboard'); await settle(8000); await shot('01_dashboard');
+
+  const links = await p.$$eval('a[href^="/"]', els => [...new Set(els.map(e => e.getAttribute('href') + ' | ' + e.innerText.trim().replace(/\s+/g, ' ').slice(0, 40)))]);
+  log('nav links:\n  ' + links.join('\n  '));
+  const eventLinks = links.map(l => l.split(' | ')[0]).filter(h => /event|gather/i.test(h));
+  const candidates = [...new Set([...eventLinks, '/events', '/gatherings', '/events/new'])];
+  let eventsPage = null;
+  for (const [i, path] of candidates.entries()) {
+    const r = await p.goto(BASE + path); await settle();
+    const text = (await p.innerText('body')).replace(/\s+/g, ' ').slice(0, 200);
+    log(`GET ${path} -> ${r && r.status()} | ${text}`);
+    await shot(`02_${i}_${path.replace(/\W+/g, '_')}`);
+    if (r && r.status() < 400 && !/Not Found/i.test(text) && !eventsPage) eventsPage = path;
+  }
+  log('events page:', eventsPage || 'NONE FOUND');
+
+  if (eventsPage) {
+    await p.goto(BASE + eventsPage); await settle();
+    const buttons = await p.$$eval('a, button', els => els.map(e => e.innerText.trim().replace(/\s+/g, ' ')).filter(t => t && t.length < 40));
+    log('buttons on events page: ' + [...new Set(buttons)].join(' / '));
+    const create = p.locator('a, button', { hasText: /new event|create event|add event|new gathering|create/i }).first();
+    if (await create.count()) {
+      await create.click(); await settle(); await shot('03_create_form');
+      const fields = await p.$$eval('input, textarea, select', els => els.filter(e => e.type !== 'hidden').map(e => `${e.tagName.toLowerCase()}#${e.id}[name=${e.name}][type=${e.type}] placeholder=${e.placeholder || ''}`));
+      log('create form fields:\n  ' + fields.join('\n  '));
+      const title = p.locator('input[name*="title" i], input[name*="name" i], input[placeholder*="title" i]').first();
+      if (await title.count()) await title.fill('Board games at Smoke\'s');
+      const start = p.locator('input[type="datetime-local"]').first();
+      if (await start.count()) await start.fill('2026-12-18T19:30');
+      const date = p.locator('input[type="date"]').first();
+      if (await date.count()) await date.fill('2026-12-18');
+      const time = p.locator('input[type="time"]').first();
+      if (await time.count()) await time.fill('19:30');
+      const submit = p.locator('button[type=submit], button', { hasText: /create|publish|save|post/i }).last();
+      if (await submit.count()) { await submit.click(); await settle(8000); }
+      log('after create:', p.url()); await shot('04_after_create');
+      const body = (await p.innerText('body')).replace(/\s+/g, ' ').slice(0, 400);
+      log('page text after create: ' + body);
+      const ics = await p.$$eval('a', els => els.filter(e => /\.ics|calendar|ical/i.test(e.href + ' ' + e.innerText)).map(e => e.innerText.trim() + ' -> ' + e.getAttribute('href')));
+      log('calendar links: ' + (ics.join(' ; ') || 'NONE'));
+      const rsvp = await p.$$eval('button', els => els.map(e => e.innerText.trim()).filter(t => /going|interested|attend|rsvp|join/i.test(t)));
+      log('rsvp buttons: ' + (rsvp.join(' / ') || 'NONE'));
+    } else log('no create button found');
+  }
+  await b.close();
+})().catch(e => { console.log('[smoke] FAILED', e.message); process.exit(1); });
