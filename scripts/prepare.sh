@@ -39,3 +39,14 @@ if [ -f FEDERATION.md ] && ! grep -q '^COPY --link FEDERATION.md' Dockerfile.rel
 fi
 sed -i 's|^RUN MIX_ENV=prod mix docs$|RUN MIX_ENV=prod mix docs \|\| echo "Docs skipped"|' Dockerfile.release
 grep -n 'FEDERATION.md\|mix docs' Dockerfile.release
+
+# 6. The Click app (an installable web app), served by bonfire_click at /app/.
+#    The workflow builds it into $CLICK/app/dist; without it the folder stays
+#    empty and /app/ simply answers "Not found".
+rm -rf click_app && mkdir -p click_app
+if [ -d "$CLICK/app/dist" ]; then cp -R "$CLICK/app/dist/." click_app/ && echo "Included the Click app"; else echo "No Click app build found, /app/ will be empty"; fi
+touch click_app/.keep
+if ! grep -q 'click_app' Dockerfile.release; then
+  sed -i 's|^COPY --from=final-builder /opt/app/_build/prod/rel/bonfire /opt/app$|&\nCOPY --link click_app /opt/app/click_app|' Dockerfile.release
+fi
+grep -n 'click_app' Dockerfile.release

@@ -10,7 +10,7 @@ on:
     # Only the main branch publishes :latest. Other branches use a test build
     # (Run workflow with test_tag set) so they never overwrite what Windows pulls.
     branches: ['main', 'main/main']
-    paths-ignore: ['**.md', 'docs/**', 'windows/**', 'app/**', '.gitattributes']
+    paths-ignore: ['**.md', 'docs/**', 'windows/**', '.gitattributes']
   schedule:
     - cron: '0 3 1 * *'
   workflow_dispatch:
@@ -86,6 +86,19 @@ jobs:
         run: |
           ELIXIR_VERSION="${ELIXIR_VERSION%%-otp-*}"
           echo "ELIXIR_DOCKER_IMAGE=hexpm/elixir:${ELIXIR_VERSION}-erlang-${ERLANG_VERSION}-alpine-${ALPINE_VERSION}" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        if: hashFiles('click/app/package.json') != ''
+        with:
+          node-version: 22
+
+      - name: Build the Click app (if this branch has it)
+        run: |
+          if [ -f click/app/package.json ]; then
+            cd click/app && npm ci --no-audit --no-fund && npm run build
+          else
+            echo "No app/ folder on this branch, skipping"
+          fi
 
       - name: Install just
         uses: extractions/setup-just@v2
