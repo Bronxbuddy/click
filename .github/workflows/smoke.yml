@@ -63,6 +63,12 @@ jobs:
             sleep 5
           done
           docker compose logs web | tail -100; exit 1
+      - name: Check the app is served at /app/
+        run: |
+          echo "/app  -> $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:4000/app)"
+          echo "/app/ -> $(curl -s -o /dev/null -w '%{http_code} %{content_type}' http://localhost:4000/app/)"
+          echo "/app/sw.js -> $(curl -s -o /dev/null -w '%{http_code}' http://localhost:4000/app/sw.js)"
+          echo "/api/click/v1/ -> $(curl -s -w ' %{http_code}' http://localhost:4000/api/click/v1/ | head -c 300)"
       - name: Check events pages
         run: |
           cd .github/smoke
