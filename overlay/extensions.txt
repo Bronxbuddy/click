@@ -1,0 +1,4 @@
+# Bonfire extensions that Click turns on, on top of the Social flavour.
+# One name per line. Each must already be listed (commented out) in the
+# Social flavour's deps.git; prepare.sh un-comments it.
+bonfire_gatherings

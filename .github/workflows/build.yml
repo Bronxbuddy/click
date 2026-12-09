@@ -1,0 +1,107 @@
+name: Build Click image
+
+# Builds the Click server image from the latest stable Bonfire release plus
+# Click's overlay, and publishes it to ghcr.io/bronxbuddy/click.
+# Runs on every change to this repo, on the 1st of each month (to pick up
+# new Bonfire releases), and by hand from the Actions tab ("Run workflow").
+
+on:
+  push:
+    paths-ignore: ['**.md', 'docs/**', 'windows/**']
+  schedule:
+    - cron: '0 3 1 * *'
+  workflow_dispatch:
+    inputs:
+      bonfire_ref:
+        description: 'Bonfire version to build on (a tag such as v1.1.2). Leave empty for the latest stable release.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      FLAVOUR: social
+      MIX_ENV: prod
+      WITH_AI: "0"
+      WITH_LV_NATIVE: "0"
+      WITH_IMAGE_VIX: "0"
+      WITH_API_GRAPHQL: "1"
+    steps:
+      - name: Pick the Bonfire version
+        id: ref
+        run: |
+          REF="${{ github.event.inputs.bonfire_ref }}"
+          if [ -z "$REF" ]; then
+            # newest tag without a pre-release suffix (no -alpha, -beta, -rc)
+            REF=$(git ls-remote --tags --refs https://github.com/bonfire-networks/bonfire-app | awk -F/ '{print $3}' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          fi
+          echo "Building on Bonfire $REF"
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+
+      - name: Get Click (this repo)
+        uses: actions/checkout@v4
+        with:
+          path: click
+
+      - name: Get Bonfire
+        run: git clone --depth 1 --branch "${{ steps.ref.outputs.ref }}" https://github.com/bonfire-networks/bonfire-app app
+
+      - name: Read tool versions
+        working-directory: app
+        run: |
+          chmod +x tool-versions-to-env.sh && ./tool-versions-to-env.sh 2
+      - name: Work out the build image
+        run: |
+          ELIXIR_VERSION="${ELIXIR_VERSION%%-otp-*}"
+          echo "ELIXIR_DOCKER_IMAGE=hexpm/elixir:${ELIXIR_VERSION}-erlang-${ERLANG_VERSION}-alpine-${ALPINE_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Install just
+        uses: extractions/setup-just@v2
+
+      - name: Prepare Bonfire with Click's overlay
+        run: bash click/scripts/prepare.sh "$GITHUB_WORKSPACE/app" "$GITHUB_WORKSPACE/click"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub's image registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish
+        uses: docker/build-push-action@v6
+        with:
+          context: app
+          file: app/Dockerfile.release
+          platforms: linux/amd64
+          push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            FLAVOUR=social
+            WITH_AI=0
+            WITH_LV_NATIVE=0
+            WITH_IMAGE_VIX=0
+            WITH_API_GRAPHQL=1
+            ALPINE_VERSION=${{ env.ALPINE_VERSION }}
+            ELIXIR_DOCKER_IMAGE=${{ env.ELIXIR_DOCKER_IMAGE }}
+            CLONES_PATH_TO_COPY=data/null
+            BONFIRE_DISPLAY_VERSION=${{ steps.ref.outputs.ref }}-click
+          tags: |
+            ghcr.io/bronxbuddy/click:latest
+            ghcr.io/bronxbuddy/click:${{ steps.ref.outputs.ref }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/Bronxbuddy/click
+            org.opencontainers.image.description=Click, built on Bonfire ${{ steps.ref.outputs.ref }}
