@@ -1,0 +1,33 @@
+# --- Keep personal data and secrets out (this repo is public) ---
+# Server settings and passwords
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+# A running Click server's data: database, uploads and backups
+windows/.env
+windows/data/
+windows/backups/
+data/
+backups/
+*.sql
+*.sql.gz
+*.dump
+*.sqlite
+*.sqlite3
+*.db
+# Local test screenshots (CI keeps its own on the smoke-results branch)
+.github/smoke/shots/
+.github/smoke/node_modules/
+.github/smoke/package*.json
+# Editor and OS clutter, which can hold your username or paths
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.log
