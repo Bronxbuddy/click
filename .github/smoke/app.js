@@ -23,17 +23,12 @@ const log = (...a) => console.log('[app]', ...a);
   const wait = (ms = 3000) => p.waitForTimeout(ms);
   const text = async () => (await p.innerText('body')).replace(/\s+/g, ' ').slice(0, 300);
 
-  // a second test person, signed in on the server
-  await p.goto(BASE + '/signup'); await wait();
-  await p.fill('#signup-form_email_0_email_address', 'smokeapp@example.com');
-  await p.fill('#signup-form_credential_0_password', 'ClickTest12345!');
-  await p.fill('#signup-form_credential_0_password_confirmation', 'ClickTest12345!');
-  await p.click('button[type=submit]:has-text("Sign up")'); await wait(4000);
-  await p.fill('#create-user-form_profile_0_name', 'App Smoke');
-  await p.fill('#create-user-form_character_0_username', 'appsmoke');
-  await p.check('#create-user-code-of-conduct-consent', { force: true }).catch(() => {});
-  await p.click('button:has-text("Create")'); await wait(8000);
-  log('signed up:', p.url());
+  // sign in on the server as the person events.js signed up (sign-ups close after the first account)
+  await p.goto(BASE + '/login'); await wait();
+  await p.locator('form input[type=email], form input[type=text]').first().fill('smoke@example.com');
+  await p.locator('form input[type=password]').first().fill('ClickTest12345!');
+  await p.locator('form button[type=submit]').first().click(); await wait(8000);
+  log('signed in: ' + p.url()); await shot('00_signed_in');
 
   // the app: it should offer this server and send us to its sign-in page
   await p.goto(BASE + '/app/'); await wait(); await shot('01_welcome');
