@@ -79,6 +79,7 @@ jobs:
           node events.js
       - name: Check the Click app
         if: always()
+        timeout-minutes: 8
         run: cd .github/smoke && node app.js
       - name: Server log (last lines)
         if: always()

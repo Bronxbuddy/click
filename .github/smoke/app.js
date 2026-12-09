@@ -7,10 +7,13 @@ const BASE = process.env.BASE || 'http://localhost:4000';
 fs.mkdirSync('shots', { recursive: true });
 const log = (...a) => console.log('[app]', ...a);
 const problems = [];
+// never hang the job: print what we have and stop after 6 minutes
+setTimeout(() => { console.log('[app] TIMED OUT. PROBLEMS:\n' + (problems.join('\n') || 'none')); process.exit(1); }, 6 * 60_000).unref();
 (async () => {
   const b = await chromium.launch({ channel: 'chromium' });
   const ctx = await b.newContext({ ...devices['Pixel 7'] });
   const p = await ctx.newPage();
+  p.setDefaultTimeout(20_000);
   p.on('pageerror', (e) => problems.push('page error: ' + e.message));
   p.on('response', async (r) => {
     const u = r.url();
