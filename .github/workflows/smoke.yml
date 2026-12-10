@@ -52,6 +52,7 @@ jobs:
           MAIL_BACKEND=none
           SEARCH_ADAPTER=none
           FEDERATE=no
+          ENABLE_SSO_PROVIDER=true
           DB_MIGRATE_INDEXES_CONCURRENTLY=false
           LANG=en_US.UTF-8
           ENV
@@ -63,12 +64,33 @@ jobs:
             sleep 5
           done
           docker compose logs web | tail -100; exit 1
+      - name: Check the app is served at /app/
+        run: |
+          echo "/app  -> $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:4000/app)"
+          echo "/app/ -> $(curl -s -o /dev/null -w '%{http_code} %{content_type}' http://localhost:4000/app/)"
+          echo "/app/sw.js -> $(curl -s -o /dev/null -w '%{http_code}' http://localhost:4000/app/sw.js)"
+          echo "/api/click/v1/ -> $(curl -s -w ' %{http_code}' http://localhost:4000/api/click/v1/ | head -c 300)"
+      - name: Routes that could catch /app
+        if: always()
+        working-directory: windows
+        run: |
+          docker compose exec -T web bin/bonfire rpc '
+            routes = Bonfire.Web.Router.__routes__()
+            IO.puts("#{length(routes)} routes")
+            routes |> Enum.with_index() |> Enum.filter(fn {r, _} -> r.path =~ ~r{^/(app|api/click|:[a-z_]+)(/|$)} or r.path in ["/*path", "/:id"] end)
+            |> Enum.each(fn {r, i} -> IO.puts("#{i} #{r.verb} #{r.path} #{inspect(r.plug)}") end)
+          ' || true
       - name: Check events pages
         run: |
           cd .github/smoke
           npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1 >/dev/null
+          sudo apt-get update -qq
           npx playwright install --with-deps chromium >/dev/null
           node events.js
+      - name: Check the Click app
+        if: always()
+        timeout-minutes: 8
+        run: cd .github/smoke && node app.js
       - name: Server log (last lines)
         if: always()
         working-directory: windows
