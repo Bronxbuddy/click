@@ -19,7 +19,11 @@ done
 #     It is not in the Social flavour's list, so add it there.
 if [ -n "${BONFIRE_CLICK_REF:-}" ]; then
   echo "bonfire_click = \"https://github.com/Bronxbuddy/bonfire_click#${BONFIRE_CLICK_REF}\"" >> extensions/social/deps.git
-  echo "Added bonfire_click from branch ${BONFIRE_CLICK_REF}"
+  # name the branch's current commit too: the image build caches fetched deps by this
+  # file's contents, so without it a new push to the same branch would not be picked up
+  SHA=$(git ls-remote https://github.com/Bronxbuddy/bonfire_click "refs/heads/${BONFIRE_CLICK_REF}" | cut -f1)
+  echo "# bonfire_click commit: ${SHA:-unknown}" >> extensions/social/deps.git
+  echo "Added bonfire_click from branch ${BONFIRE_CLICK_REF} at ${SHA:-unknown commit}"
 fi
 
 # 3. Layer Click's settings on top of the Social flavour's
