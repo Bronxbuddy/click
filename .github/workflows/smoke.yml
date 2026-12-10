@@ -70,6 +70,16 @@ jobs:
           echo "/app/ -> $(curl -s -o /dev/null -w '%{http_code} %{content_type}' http://localhost:4000/app/)"
           echo "/app/sw.js -> $(curl -s -o /dev/null -w '%{http_code}' http://localhost:4000/app/sw.js)"
           echo "/api/click/v1/ -> $(curl -s -w ' %{http_code}' http://localhost:4000/api/click/v1/ | head -c 300)"
+      - name: Routes that could catch /app
+        if: always()
+        working-directory: windows
+        run: |
+          docker compose exec -T web bin/bonfire rpc '
+            routes = Bonfire.Web.Router.__routes__()
+            IO.puts("#{length(routes)} routes")
+            routes |> Enum.with_index() |> Enum.filter(fn {r, _} -> r.path =~ ~r{^/(app|api/click|:[a-z_]+)(/|$)} or r.path in ["/*path", "/:id"] end)
+            |> Enum.each(fn {r, i} -> IO.puts("#{i} #{r.verb} #{r.path} #{inspect(r.plug)}") end)
+          ' || true
       - name: Check events pages
         run: |
           cd .github/smoke
