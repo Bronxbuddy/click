@@ -8,9 +8,9 @@
 *.p12
 *.pfx
 # A running Click server's data: database, uploads and backups
-windows/.env
-windows/data/
-windows/backups/
+server/.env
+server/data/
+server/backups/
 data/
 backups/
 *.sql

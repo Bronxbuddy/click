@@ -23,6 +23,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # the tag server/docker-compose.yml runs
+      CLICK_VERSION: ${{ github.event.inputs.tag || 'latest' }}
     steps:
       - uses: actions/checkout@v4
       - name: Log in to GitHub's image registry
@@ -31,39 +34,12 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Start Click
-        working-directory: windows
+      - name: Install Click the way a PC does (server/click.sh install)
+        working-directory: server
         run: |
-          TAG="${{ github.event.inputs.tag || 'latest' }}"
-          docker pull "ghcr.io/bronxbuddy/click:${TAG}"
-          docker tag "ghcr.io/bronxbuddy/click:${TAG}" ghcr.io/bronxbuddy/click:latest
-          rnd() { openssl rand -base64 "$1" | tr -d '\n/+='; }
-          cat > .env <<ENV
-          HOSTNAME=localhost
-          PUBLIC_PORT=4000
-          SERVER_PORT=4000
-          POSTGRES_USER=postgres
-          POSTGRES_DB=bonfire_db
-          POSTGRES_PASSWORD=$(rnd 24)
-          SECRET_KEY_BASE=$(rnd 64)
-          SIGNING_SALT=$(rnd 16)
-          ENCRYPTION_SALT=$(rnd 16)
-          RELEASE_COOKIE=$(rnd 24)
-          MAIL_BACKEND=none
-          SEARCH_ADAPTER=none
-          FEDERATE=no
-          ENABLE_SSO_PROVIDER=true
-          DB_MIGRATE_INDEXES_CONCURRENTLY=false
-          LANG=en_US.UTF-8
-          ENV
-          sed -i 's/^ *//' .env
-          docker compose up -d
-          for i in $(seq 1 90); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4000/ || true)
-            [ "$code" = "200" ] && echo "Up after $((i*5))s" && exit 0
-            sleep 5
-          done
-          docker compose logs web | tail -100; exit 1
+          CLICK_NO_BROWSER=1 ./click.sh install || { docker compose logs web | tail -100; exit 1; }
+          echo "--- settings the installer wrote (values hidden) ---"
+          sed 's/=.*/=…/' .env
       - name: Check the app is served at /app/
         run: |
           echo "/app  -> $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://localhost:4000/app)"
@@ -72,7 +48,7 @@ jobs:
           echo "/api/click/v1/ -> $(curl -s -w ' %{http_code}' http://localhost:4000/api/click/v1/ | head -c 300)"
       - name: Routes that could catch /app
         if: always()
-        working-directory: windows
+        working-directory: server
         run: |
           docker compose exec -T web bin/bonfire rpc '
             routes = Bonfire.Web.Router.__routes__()
@@ -91,9 +67,18 @@ jobs:
         if: always()
         timeout-minutes: 8
         run: cd .github/smoke && node app.js
+      - name: Back up, restart, and check Click comes back with its data
+        if: always()
+        working-directory: server
+        run: |
+          ./click.sh backup
+          ls -la backups
+          ./click.sh stop
+          CLICK_NO_BROWSER=1 ./click.sh start
+          curl -sf -o /dev/null http://localhost:4000/app/ && echo "app answers after restart"
       - name: Server log (last lines)
         if: always()
-        working-directory: windows
+        working-directory: server
         run: docker compose logs web 2>&1 | grep -viE '\[debug\]' | tail -150
       - name: Keep screenshots on the smoke-results branch
         if: always()

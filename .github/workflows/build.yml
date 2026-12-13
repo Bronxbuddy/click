@@ -10,7 +10,7 @@ on:
     # Only the main branch publishes :latest. Other branches use a test build
     # (Run workflow with test_tag set) so they never overwrite what Windows pulls.
     branches: ['main', 'main/main']
-    paths-ignore: ['**.md', 'docs/**', 'windows/**', '.gitattributes']
+    paths-ignore: ['**.md', 'docs/**', 'server/**', '.gitattributes']
   schedule:
     - cron: '0 3 1 * *'
   workflow_dispatch:
