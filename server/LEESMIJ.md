@@ -16,7 +16,7 @@ Deze map is alles wat je nodig hebt om Click op je eigen pc te zetten. Je hoeft 
 
 Je computer haalt Click af als een kant-en-klaar "pakket" van GitHub. Zolang dat pakket privé staat, krijg je de fout **unauthorized**.
 
-Open <https://github.com/users/Bronxbuddy/packages/container/click/settings>, scrol naar **Danger Zone**, kies **Change visibility**, kies **Public** en bevestig. De code was al openbaar; dit maakt alleen het afgewerkte programma downloadbaar.
+Open <https://github.com/Bronxbuddy/click/pkgs/container/click>, klik rechts op **Package settings**, scrol naar **Danger Zone**, kies **Change visibility**, kies **Public** en bevestig. De code was al openbaar; dit maakt alleen het afgewerkte programma downloadbaar.
 
 ### 2. Installeer Docker Desktop
 

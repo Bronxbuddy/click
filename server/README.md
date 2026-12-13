@@ -6,7 +6,7 @@ This folder is everything you need to run Click on your PC. No server or program
 
 ## One-time setup
 
-1. **Make the Click package public** (repo owner, once): open <https://github.com/users/Bronxbuddy/packages/container/click/settings>, go to **Danger Zone → Change visibility → Public**. Until then, downloading fails with "unauthorized".
+1. **Make the Click package public** (repo owner, once): open <https://github.com/Bronxbuddy/click/pkgs/container/click>, click **Package settings**, go to **Danger Zone → Change visibility → Public**. Until then, downloading fails with "unauthorized".
 2. **Install Docker Desktop** from <https://www.docker.com/products/docker-desktop/> (on Linux: Docker Engine with the compose plugin). Open it and wait for **Engine running**.
 3. **Get this folder:** on <https://github.com/Bronxbuddy/click> press **Code → Download ZIP**, unzip, and keep the `server` folder somewhere permanent.
 
