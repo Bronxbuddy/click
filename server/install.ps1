@@ -28,6 +28,7 @@ RELEASE_COOKIE=$(New-Secret 32)
 MAIL_BACKEND=none
 SEARCH_ADAPTER=none
 FEDERATE=no
+ENABLE_SSO_PROVIDER=true
 DB_MIGRATE_INDEXES_CONCURRENTLY=false
 LANG=en_US.UTF-8
 "@ | Set-Content -Encoding ascii ".env"
@@ -41,7 +42,7 @@ New-Item -ItemType Directory -Force -Path "data\uploads", "backups" | Out-Null
 # 3. Download and start Click
 Write-Host "Downloading Click (the first time takes a few minutes)..."
 docker compose pull
-if ($LASTEXITCODE -ne 0) { Pause-Exit "Could not download Click. Check your internet connection and try again." }
+if ($LASTEXITCODE -ne 0) { Pause-Exit "Could not download Click. Check your internet connection and try again. If it says unauthorized, the Click package on GitHub is not public yet (see LEESMIJ.md, step 1)." }
 docker compose up -d
 if ($LASTEXITCODE -ne 0) { Pause-Exit "Click could not start. Send a screenshot of this window to whoever helps you with Click." }
 
@@ -56,6 +57,7 @@ if (-not $ok) { Pause-Exit "Click is taking longer than usual. Wait a few minute
 
 Write-Host ""
 Write-Host "Click is running at http://localhost:4000" -ForegroundColor Green
-Write-Host "The first account you create there becomes the admin."
+Write-Host "1. Make your account on the page that opens now (the first account becomes the admin)."
+Write-Host "2. Then open the Click app at http://localhost:4000/app/"
 Start-Process "http://localhost:4000/signup"
 Read-Host "Press Enter to close"

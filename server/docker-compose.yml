@@ -1,0 +1,37 @@
+# Click server: the app and its database.
+# The install, start, stop and update buttons in this folder use this file;
+# you don't need to edit it. Your own settings live in .env next to it.
+#
+# By hand, from this folder:  docker compose up -d   (needs the .env that the
+# installer writes; see .env.example)
+services:
+  web:
+    # :stable is the newest complete Click. Put CLICK_VERSION=0.1 (or another
+    # tag) in .env to stay on one version.
+    image: ghcr.io/bronxbuddy/click:${CLICK_VERSION:-stable}
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      - POSTGRES_HOST=db
+    ports:
+      # Only this computer can reach Click. Nothing is opened to the internet.
+      - "127.0.0.1:4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./data/uploads:/opt/app/data/uploads
+  db:
+    image: postgis/postgis:17-3.5-alpine
+    restart: unless-stopped
+    env_file: [.env]
+    shm_size: 1gb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - db-data:/var/lib/postgresql/data
+volumes:
+  db-data:

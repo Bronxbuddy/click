@@ -8,6 +8,10 @@ Click is a pro-social, events-first platform on the fediverse. You *click* with 
 2. **Subsidiarity:** everything happens at the lowest possible level, and anyone can use it, or run it, without technical knowledge.
 3. **You decide who sees what.**
 
+## Run it on your own computer
+
+Everything is in the [`server`](server/) folder: double-click `install.bat` on Windows, or run `./click.sh install` on Mac and Linux. Step-by-step guide: [server/LEESMIJ.md](server/LEESMIJ.md) (Nederlands) or [server/README.md](server/README.md) (English).
+
 ## What is in this repo
 
 Click does not change Bonfire's own code. It takes the latest stable Bonfire release with its Social flavour and adds a small layer on top:
@@ -18,12 +22,14 @@ Click does not change Bonfire's own code. It takes the latest stable Bonfire rel
 | `overlay/click.exs` | Click's settings (events first in the menu, and later the wording) |
 | `scripts/prepare.sh` | Applies the overlay to a Bonfire checkout |
 | `.github/workflows/build.yml` | Builds the Click image and publishes it to `ghcr.io/bronxbuddy/click` |
+| `app/` | The Click app, an installable web app served at `/app/` |
+| `server/` | Run Click on your own computer (Docker Compose, Windows buttons, `click.sh`) |
 
 Click's own features (rings, cliques, hangouts) will live in the separate [`bonfire_click`](https://github.com/Bronxbuddy/bonfire_click) extension.
 
 ## Updating
 
-The image rebuilds by itself on the 1st of every month from the newest stable Bonfire release. To rebuild now: open the **Actions** tab, pick **Build Click image**, press **Run workflow**. Then restart Click on your server to pick up the new image.
+The image rebuilds by itself on the 1st of every month from the newest stable Bonfire release. Builds that include Click's own extension are also tagged `:stable`, which is what `server/` runs. To rebuild now: open the **Actions** tab, pick **Build Click image**, press **Run workflow**. Then run `update.bat` (or `./click.sh update`) to pick up the new image.
 
 ## License
 
