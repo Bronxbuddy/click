@@ -1,0 +1,5 @@
+# Findings already in history that were reviewed and fixed later.
+# Format: commit:file:rule:line (from gitleaks' Fingerprint field).
+# A fediverse handle on a real server in the demo data (PR #1); being changed to a .example handle.
+9dbddcaa194323da3f94aab8542d73770444b625:app/src/data/demo.ts:email-address:40
+9dbddcaa194323da3f94aab8542d73770444b625:app/src/data/demo.ts:fediverse-handle:40
