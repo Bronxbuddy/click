@@ -24,7 +24,7 @@ on:
         required: false
         default: ''
       test_tag:
-        description: 'Test build: publish only as ghcr.io/bronxbuddy/click:<this tag>, leaving :latest alone. Leave empty for a normal build.'
+        description: 'Test build: publish only as ghcr.io/bronxbuddy/click:<this tag> (several: comma-separated), leaving :latest alone. Leave empty for a normal build.'
         required: false
         default: ''
 
@@ -59,13 +59,25 @@ jobs:
           echo "Building on Bonfire $REF"
           echo "ref=$REF" >> "$GITHUB_OUTPUT"
           TEST_TAG="${{ github.event.inputs.test_tag }}"
+          # Normal builds include Click's own extension (bonfire_click) from its main
+          # branch once it holds the extension. Only then is the image a full Click
+          # (with the app at /app/), so only then does it also become :stable, the tag
+          # people's PCs run.
+          CLICK_REF="${{ github.event.inputs.bonfire_click_ref }}"
+          if [ -z "$CLICK_REF" ] && [ -z "$TEST_TAG" ] && \
+             curl -sfI "https://raw.githubusercontent.com/Bronxbuddy/bonfire_click/main/main/mix.exs" >/dev/null; then
+            CLICK_REF="main/main"
+          fi
+          echo "bonfire_click branch: ${CLICK_REF:-none}"
+          echo "bonfire_click_ref=$CLICK_REF" >> "$GITHUB_OUTPUT"
           {
             echo 'tags<<EOF'
             if [ -n "$TEST_TAG" ]; then
-              echo "ghcr.io/bronxbuddy/click:${TEST_TAG}"
+              echo "$TEST_TAG" | tr ',' '\n' | sed 's/^ *//;s/ *$//;/^$/d;s|^|ghcr.io/bronxbuddy/click:|'
             else
               echo "ghcr.io/bronxbuddy/click:latest"
               echo "ghcr.io/bronxbuddy/click:${REF}"
+              [ -n "$CLICK_REF" ] && echo "ghcr.io/bronxbuddy/click:stable"
             fi
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
@@ -105,7 +117,7 @@ jobs:
 
       - name: Prepare Bonfire with Click's overlay
         env:
-          BONFIRE_CLICK_REF: ${{ github.event.inputs.bonfire_click_ref }}
+          BONFIRE_CLICK_REF: ${{ steps.ref.outputs.bonfire_click_ref }}
         run: bash click/scripts/prepare.sh "$GITHUB_WORKSPACE/app" "$GITHUB_WORKSPACE/click"
 
       - uses: docker/setup-buildx-action@v3
